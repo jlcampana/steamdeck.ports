@@ -24,3 +24,4 @@ tekken6	mahmoud-mess/tekken6-recomp	@branch:main
 rumble-roses-xx	360recomper/RumbleRosesReX	@source
 mario-kart-gp	OpenGP-dev/OpenGP	^OpenGP-.*-linux-x64\.tar\.gz$
 mario-kart-gp2	OpenGP-dev/OpenGP	^OpenGP-.*-linux-x64\.tar\.gz$
+tatsunoko-vs-capcom	kensaiken/TvC-Stars	^TvC_Stars_Instalador_v.*\.exe$

@@ -1,0 +1,81 @@
+diff --git a/runtime/rb_vk.c b/runtime/rb_vk.c
+index 2c4603e..a1eb827 100644
+--- a/runtime/rb_vk.c
++++ b/runtime/rb_vk.c
+@@ -10,7 +10,12 @@ static int vk_init0(HWND h,int s,int m){(void)h;(void)s;(void)m;return 0;}
+ const RB rb_vk={"Vulkan",vk_init0};
+ #else
+ #define VK_NO_PROTOTYPES
++#ifdef _WIN32
+ #define VK_USE_PLATFORM_WIN32_KHR
++#define TVC_WSURF(X) X(vkCreateWin32SurfaceKHR)
++#else
++#define TVC_WSURF(X)
++#endif
+ #include <vulkan/vulkan.h>
+ #include <glslang/Include/glslang_c_interface.h>
+ #include <glslang/Public/resource_limits_c.h>
+@@ -20,7 +25,7 @@ uint64_t rt_tb(void);
+ #define VKG(n) static PFN_##n n;
+ #define VK_FUNCS(X) X(vkCreateInstance)X(vkEnumerateInstanceVersion)
+ #define VK_IFUNCS(X) X(vkEnumeratePhysicalDevices)X(vkGetPhysicalDeviceProperties)X(vkGetPhysicalDeviceQueueFamilyProperties)X(vkGetPhysicalDeviceMemoryProperties)\
+- X(vkGetPhysicalDeviceFeatures2)X(vkCreateDevice)X(vkGetDeviceProcAddr)X(vkCreateWin32SurfaceKHR)X(vkGetPhysicalDeviceSurfaceSupportKHR)X(vkGetPhysicalDeviceSurfaceCapabilitiesKHR)\
++ X(vkGetPhysicalDeviceFeatures2)X(vkCreateDevice)X(vkGetDeviceProcAddr)TVC_WSURF(X)X(vkGetPhysicalDeviceSurfaceSupportKHR)X(vkGetPhysicalDeviceSurfaceCapabilitiesKHR)\
+  X(vkGetPhysicalDeviceSurfaceFormatsKHR)X(vkGetPhysicalDeviceSurfacePresentModesKHR)X(vkEnumerateDeviceExtensionProperties)
+ #define VK_DFUNCS(X) X(vkGetDeviceQueue)X(vkCreateSwapchainKHR)X(vkDestroySwapchainKHR)X(vkGetSwapchainImagesKHR)X(vkAcquireNextImageKHR)X(vkQueuePresentKHR)X(vkQueueSubmit)\
+  X(vkDeviceWaitIdle)X(vkCreateCommandPool)X(vkAllocateCommandBuffers)X(vkBeginCommandBuffer)X(vkEndCommandBuffer)X(vkResetCommandBuffer)X(vkCreateFence)X(vkWaitForFences)X(vkResetFences)\
+@@ -216,11 +221,20 @@ static int vk_init(HWND h,int s,int msaa){hwnd=h;scale=s;EW=640*s;EH=528*s;if(ge
+  HMODULE lib=LoadLibraryA("vulkan-1.dll");if(!lib)return 0;vkGetInstanceProcAddr=(PFN_vkGetInstanceProcAddr)(void*)GetProcAddress(lib,"vkGetInstanceProcAddr");if(!vkGetInstanceProcAddr)return 0;
+ #define LG(n) n=(PFN_##n)(void*)vkGetInstanceProcAddr(0,#n);
+  VK_FUNCS(LG);if(!vkCreateInstance||!vkEnumerateInstanceVersion)return 0;uint32_t iv=0;vkEnumerateInstanceVersion(&iv);if(iv<VK_API_VERSION_1_3){fprintf(stderr,"[vk] instance 1.%u < 1.3\n",VK_API_VERSION_MINOR(iv));return 0;}
+- VkApplicationInfo app={VK_STRUCTURE_TYPE_APPLICATION_INFO,0,"TvC Stars",1,"tvc",1,VK_API_VERSION_1_3};const char*iext[2]={"VK_KHR_surface","VK_KHR_win32_surface"};
+- VkInstanceCreateInfo ici={VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,0,0,&app,0,0,2,iext};CHK(vkCreateInstance(&ici,0,&inst));
++ VkApplicationInfo app={VK_STRUCTURE_TYPE_APPLICATION_INFO,0,"TvC Stars",1,"tvc",1,VK_API_VERSION_1_3};
++#ifdef _WIN32
++ const char*iext[2]={"VK_KHR_surface","VK_KHR_win32_surface"};uint32_t niext=2;
++#else
++ const char*iext[8];uint32_t niext=tvc_vk_instance_extensions(hwnd,iext,8);if(!niext)return 0;
++#endif
++ VkInstanceCreateInfo ici={VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,0,0,&app,0,0,niext,iext};CHK(vkCreateInstance(&ici,0,&inst));
+ #define LI(n) n=(PFN_##n)(void*)vkGetInstanceProcAddr(inst,#n);if(!n){fprintf(stderr,"[vk] missing %s\n",#n);return 0;}
+  VK_IFUNCS(LI);
++#ifdef _WIN32
+  VkWin32SurfaceCreateInfoKHR wci={VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR,0,0,GetModuleHandleA(0),hwnd};CHK(vkCreateWin32SurfaceKHR(inst,&wci,0,&surf));
++#else
++ if(!tvc_vk_create_surface(hwnd,&inst,&surf))return 0;
++#endif
+  /* device: prefer discrete, needs 1.3 + push descriptors + a graphics queue that presents */
+  uint32_t np=16;VkPhysicalDevice pds[16];vkEnumeratePhysicalDevices(inst,&np,pds);int best=-1,bs=-1;
+  for(uint32_t i=0;i<np;i++){VkPhysicalDeviceProperties p;vkGetPhysicalDeviceProperties(pds[i],&p);if(p.apiVersion<VK_API_VERSION_1_3)continue;
+diff --git a/runtime/render.c b/runtime/render.c
+index ae8ffb2..dff8ee7 100644
+--- a/runtime/render.c
++++ b/runtime/render.c
+@@ -13,10 +13,15 @@ char*gx_spec_src(int vk,const uint32_t*B,int early);uint64_t gx_shader_key(void)
+ const RB*rb;int rb_scale=2;
+ /* ---------- window ---------- */
+ uint64_t g_swap_tb;extern int cfg_scale,cfg_fullscreen,cfg_widescreen,cfg_vsync,cfg_aniso,cfg_msaa,cfg_renderer;static HWND hwnd;static int scale=2,winw=1280,winh=960;
+-static int fs;static WINDOWPLACEMENT wpl={sizeof wpl};
++static int fs;
++#ifdef _WIN32
++static WINDOWPLACEMENT wpl={sizeof wpl};
+ static void toggle_fs(void){DWORD st=GetWindowLongA(hwnd,GWL_STYLE);if(!fs){MONITORINFO mi={sizeof mi};GetWindowPlacement(hwnd,&wpl);GetMonitorInfoA(MonitorFromWindow(hwnd,MONITOR_DEFAULTTOPRIMARY),&mi);
+  SetWindowLongA(hwnd,GWL_STYLE,st&~WS_OVERLAPPEDWINDOW);SetWindowPos(hwnd,HWND_TOP,mi.rcMonitor.left,mi.rcMonitor.top,mi.rcMonitor.right-mi.rcMonitor.left,mi.rcMonitor.bottom-mi.rcMonitor.top,SWP_NOOWNERZORDER|SWP_FRAMECHANGED);}
+  else{SetWindowLongA(hwnd,GWL_STYLE,st|WS_OVERLAPPEDWINDOW);SetWindowPlacement(hwnd,&wpl);SetWindowPos(hwnd,0,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_NOOWNERZORDER|SWP_FRAMECHANGED);}fs=!fs;}
++#else
++static void toggle_fs(void){fs=!fs;tvc_set_fullscreen(hwnd,fs);}
++#endif
+ int r_focused(void){return hwnd&&GetForegroundWindow()==hwnd;}
+ int menu_key(int);int menu_open(void);const uint32_t*menu_frame(int,int,int*,int*,int*,int*);void menu_set_gpu(const char*);
+ void r_set_fullscreen(int on){if(!!on!=fs)PostMessageA(hwnd,WM_APP+1,0,0);}int r_is_fullscreen(void){return fs;}void r_set_vsync(int on){(void)on;}void apply_vsync_ext(int on){(void)on;}
+@@ -55,6 +60,10 @@ void r_init(void){scale=cfg_scale;if(!getenv("TVC_NOMSCAP")){int mx=scale>=6?2:s
+  RECT rc={0,0,winw,winh};AdjustWindowRect(&rc,WS_OVERLAPPEDWINDOW,0);
+  hwnd=CreateWindowA("tvc","TvC native",WS_OVERLAPPEDWINDOW|WS_VISIBLE,CW_USEDEFAULT,CW_USEDEFAULT,rc.right-rc.left,rc.bottom-rc.top,0,0,wc.hInstance,0);
+  {const char*e=getenv("TVC_RENDERER");int want=e?atoi(e):cfg_renderer;rb=0;
++#ifndef _WIN32
++  want=1; /* Linux: solo Vulkan */
++#endif
++
+   if(want==1){if(rb_vk.init(hwnd,scale,cfg_msaa))rb=&rb_vk;else fprintf(stderr,"[r] Vulkan no disponible: uso OpenGL\n");}
+   if(want==2){if(rb_dx.init(hwnd,scale,cfg_msaa))rb=&rb_dx;else fprintf(stderr,"[r] Direct3D 11 no disponible: uso OpenGL\n");}
+   if(!rb){if(!rb_gl.init(hwnd,scale,cfg_msaa)){MessageBoxA(hwnd,"No se pudo iniciar OpenGL 4.3 ni Vulkan 1.3.","TvC",MB_ICONERROR);ExitProcess(1);}rb=&rb_gl;}}

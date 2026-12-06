@@ -158,6 +158,9 @@ extract() {
         *.tar.xz)         tar -xJf "$archive" -C "$tmp" ;;
         *.tar.zst)        tar --zstd -xf "$archive" -C "$tmp" ;;
         *.7z)             7z x -y -o"$tmp" "$archive" >/dev/null ;;
+        # Instaladores de Windows que son un stub + un zip (tatsunoko-vs-capcom):
+        # unzip se salta lo de delante (sale con 1: avisos) y saca el zip.
+        *.exe)            unzip -q "$archive" -d "$tmp" || [[ $? -eq 1 ]] ;;
         *) echo "  Formato no soportado: $archive" >&2; rm -rf "$tmp"; return 1 ;;
     esac
     # Zips hechos en Windows pueden traer carpetas sin permiso de lectura

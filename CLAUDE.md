@@ -34,8 +34,8 @@ juegos de Xbox/Xbox 360:
   `soulcalibur`, `doa4-linux`, `doax2`, `doax2-linux`, `soulcalibur2`,
   `jsrf`, `hyrule-warriors`, `lollipop-chainsaw`, `bayonetta2`,
   `bayonetta3`, `bomberman64`, `bomberman-hero`, `tekken6`,
-  `rumble-roses-xx`, `mario-kart-gp`, `mario-kart-gp2` (`vrdeluxe` se
-  quitó el 2026-11-26).
+  `rumble-roses-xx`, `mario-kart-gp`, `mario-kart-gp2`,
+  `tatsunoko-vs-capcom` (`vrdeluxe` se quitó el 2026-11-26).
 - Nunca subir archivos de juego: `isos/`, `latest/`, `ports.db`,
   `games/*/latest/`, `games/*/build/` están en `.gitignore`.
 - Los assets de Castlevania SON los extrae el usuario a mano en
@@ -292,6 +292,21 @@ proyecto [`.claude/skills/add-game/SKILL.md`](.claude/skills/add-game/SKILL.md):
   `--headless --timeout N --screenshot-every N --input "700 gas=255; …"`
   (capturas en `user/screenshots/`).
 
+- **Tatsunoko vs. Capcom** (Wii, `tatsunoko-vs-capcom`, TvC Stars): el
+  port solo publica un instalador de Windows (`.exe` = stub + zip:
+  `update.sh` lo descomprime con `unzip`) con el código y un runtime Win32
+  puro. **Versión Linux nuestra** (decisión del usuario, frente a Proton):
+  capa de Win32 en `games/tatsunoko-vs-capcom/linux/` (POSIX, SDL2,
+  cairo/pango para el GDI+ del menú del juego; solo Vulkan; sin vídeos MP4
+  ni juego en línea) + `patches/0001-linux.patch` (`rb_vk.c`, `render.c`;
+  los archivos del port tienen CRLF: Python los convierte a LF al
+  reescribirlos y el diff sale entero). El disco se extrae con
+  `dolphin-tool` del **flatpak de Dolphin** del PC (su `/tmp` es privado; `-s
+  sys` no saca los archivos de sistema, va `-g`). Solo vale el disco
+  **europeo STKP08**: los de `isos/` (`.rar` y `.7z`) son la americana
+  STKE08. Con ella compila y arranca (memoria, disco, ventana, Vulkan),
+  pero el código no es el que conoce el port. SDL captura SIGTERM si no se
+  le dice `SDL_HINT_NO_SIGNAL_HANDLERS`.
 - **Tekken Tag Tournament 2** (`shihabal3amri/tekken-tag-tournament-2-pc`,
   en `ports.md`): **no añadido** (decisión del usuario, 2026-11-27: lo
   quería Linux y no es viable; Proton queda para más tarde). Usa
@@ -1019,6 +1034,16 @@ gastar espacio.
    respondía (timeout); el enlace de `ports.md` (37168) va en GP 2, a
    comprobar. `/run/media/pandi/Stuff` es ext4: sin reflink, `cp -a` normal.
 
+2. **Tatsunoko vs. Capcom, versión Linux** (`/add-game`; el usuario eligió
+   Linux nativo). Capa de Win32 (`linux/`: ~1400 líneas), parche de 27
+   líneas, `build.sh`, `Dockerfile` (cairo y pango), menú de opciones
+   sobre `tvc.ini`. El `.rar` de `isos/` resultó ser la **americana**
+   (STKE08), que el port no admite: con su `main.dol` se probó que todo
+   compila y enlaza (~5,5 min, 42 MB; solo librerías de SteamOS, GLIBC ≤
+   2.38) y que arranca hasta abrir la ventana con Vulkan. El menú del juego
+   (F1) dibujado con cairo, probado aparte a PNG. Falta el disco europeo
+   para jugar, empaquetar y probar en la Deck.
+
 ### Pendiente
 
 - [x] `tools/install.sh`.
@@ -1073,6 +1098,9 @@ gastar espacio.
 - [ ] mario-kart-gp y mario-kart-gp2: probar en la Deck (mando,
       rendimiento, menú de opciones), imágenes de SteamGridDB (GP 1 sin
       enlace) y elegirlas.
+- [ ] tatsunoko-vs-capcom: conseguir la ISO europea (STKP08), `build.sh`,
+      jugar en el PC (mando, audio, fibras, menú F1), empaquetar, probar en
+      la Deck y elegir imágenes.
 - [ ] Tekken Tag Tournament 2: con Proton (su instalador con `/silent`)
       cuando lo diga el usuario.
 - [ ] DOA4: quitar el arreglo del puerto 1000 cuando salga la 0.3.8 (ya se

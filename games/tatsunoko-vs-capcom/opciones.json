@@ -1,0 +1,234 @@
+{
+ "titulo": "Tatsunoko vs. Capcom",
+ "nota": "Los mismos ajustes que el menú del juego (F1, o Back en el mando).",
+ "opciones": [
+  {
+   "archivo": "tvc.ini",
+   "clave": "fullscreen",
+   "titulo": "Pantalla completa",
+   "valores": [
+    [
+     "1",
+     "Sí"
+    ],
+    [
+     "0",
+     "No (ventana)"
+    ]
+   ],
+   "defecto": "1"
+  },
+  {
+   "archivo": "tvc.ini",
+   "clave": "scale",
+   "titulo": "Resolución interna",
+   "valores": [
+    [
+     "1",
+     "×1 (640 × 528, la de la Wii)"
+    ],
+    [
+     "2",
+     "×2"
+    ],
+    [
+     "3",
+     "×3"
+    ],
+    [
+     "4",
+     "×4"
+    ]
+   ],
+   "defecto": "2"
+  },
+  {
+   "archivo": "tvc.ini",
+   "clave": "widescreen",
+   "titulo": "Proporción",
+   "valores": [
+    [
+     "1",
+     "16:9"
+    ],
+    [
+     "0",
+     "4:3 (la original)"
+    ]
+   ],
+   "defecto": "1"
+  },
+  {
+   "archivo": "tvc.ini",
+   "clave": "language",
+   "titulo": "Idioma",
+   "valores": [
+    [
+     "5",
+     "Español"
+    ],
+    [
+     "1",
+     "Inglés"
+    ],
+    [
+     "4",
+     "Francés"
+    ],
+    [
+     "3",
+     "Alemán"
+    ],
+    [
+     "6",
+     "Italiano"
+    ]
+   ],
+   "defecto": "5"
+  },
+  {
+   "archivo": "tvc.ini",
+   "clave": "vsync",
+   "titulo": "Sincronización vertical",
+   "valores": [
+    [
+     "1",
+     "Sí"
+    ],
+    [
+     "0",
+     "No"
+    ]
+   ],
+   "defecto": "1"
+  },
+  {
+   "archivo": "tvc.ini",
+   "clave": "msaa",
+   "titulo": "Antialiasing (MSAA)",
+   "valores": [
+    [
+     "1",
+     "Desactivado"
+    ],
+    [
+     "2",
+     "2x"
+    ],
+    [
+     "4",
+     "4x"
+    ],
+    [
+     "8",
+     "8x"
+    ]
+   ],
+   "defecto": "4"
+  },
+  {
+   "archivo": "tvc.ini",
+   "clave": "aniso",
+   "titulo": "Filtro anisótropo",
+   "valores": [
+    [
+     "1",
+     "Desactivado"
+    ],
+    [
+     "2",
+     "2x"
+    ],
+    [
+     "4",
+     "4x"
+    ],
+    [
+     "8",
+     "8x"
+    ],
+    [
+     "16",
+     "16x"
+    ]
+   ],
+   "defecto": "4"
+  },
+  {
+   "archivo": "tvc.ini",
+   "clave": "filter",
+   "titulo": "Filtro de pantalla",
+   "valores": [
+    [
+     "0",
+     "Ninguno"
+    ],
+    [
+     "1",
+     "Enfoque (CAS)"
+    ],
+    [
+     "2",
+     "Líneas de CRT"
+    ]
+   ],
+   "defecto": "1"
+  },
+  {
+   "archivo": "tvc.ini",
+   "clave": "outline",
+   "titulo": "Contorno de los personajes",
+   "valores": [
+    [
+     "100",
+     "Original"
+    ],
+    [
+     "0",
+     "Sin contorno"
+    ]
+   ],
+   "defecto": "100"
+  },
+  {
+   "archivo": "tvc.ini",
+   "clave": "pads",
+   "titulo": "Iconos de los botones",
+   "valores": [
+    [
+     "auto",
+     "Automático (según el mando)"
+    ],
+    [
+     "xbox",
+     "Xbox"
+    ],
+    [
+     "ps",
+     "PlayStation"
+    ],
+    [
+     "switch",
+     "Nintendo"
+    ]
+   ],
+   "defecto": "auto"
+  },
+  {
+   "archivo": "opciones.conf",
+   "clave": "MENU",
+   "titulo": "Este menú al arrancar",
+   "valores": [
+    [
+     "1",
+     "Sí"
+    ],
+    [
+     "0",
+     "No (se vuelve a abrir quitando MENU=0 de opciones.conf)"
+    ]
+   ],
+   "defecto": "1"
+  }
+ ]
+}

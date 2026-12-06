@@ -36,6 +36,7 @@ aportan desde copias propias y quedan fuera de git (`isos/`).
 | `rumble-roses-xx` | Rumble Roses XX (Xbox 360) | [360recomper/RumbleRosesReX](https://github.com/360recomper/RumbleRosesReX/releases) | código fuente de la última release (`@source`) | Linux nativo **compilado aquí** (SDK v0.10.0 + codegen + juego, clang 20, ~15 min; renderizador emulado Vulkan) | `isos/RumbleRosesXX.iso` |
 | `mario-kart-gp` | Mario Kart Arcade GP (Triforce) | [OpenGP-dev/OpenGP](https://github.com/OpenGP-dev/OpenGP/releases) | `OpenGP-<v>-linux-x64.tar.gz` | Linux nativo (**compilado aquí** del disco con `opengp-cli` del port, GCC 13, ~8 min) | `isos/Mario Kart Arcade GP (USA).iso` (`GGPE01`) |
 | `mario-kart-gp2` | Mario Kart Arcade GP 2 (Triforce) | [OpenGP-dev/OpenGP](https://github.com/OpenGP-dev/OpenGP/releases) | `OpenGP-<v>-linux-x64.tar.gz` (el mismo port) | Linux nativo (**compilado aquí** del disco con `opengp-cli` del port, GCC 13, ~8 min) | `isos/Mario Kart Arcade GP 2 (USA).iso` (`GGPE02`) |
+| `tatsunoko-vs-capcom` | Tatsunoko vs. Capcom: Ultimate All-Stars (Wii) | [kensaiken/TvC-Stars](https://github.com/kensaiken/TvC-Stars/releases) | `TvC_Stars_Instalador_v<v>.exe` (el instalador de Windows: un zip con el código) | Linux nativo (**versión nuestra**: runtime Win32 portado con `linux/` + un parche; compilado aquí del disco europeo STKP08). **Sin probar jugando: falta el disco europeo** |
 
 (*) DOA1U no tiene ISO propia: el disco de DOA2U trae los dos juegos
 (`Doa1.xbe` y `DOA2.xbe` en la raíz, comprobado con `extract-xiso -l`).
@@ -260,13 +261,14 @@ games/doa3/build.sh -f         # build limpio
 | tekken6 | lo mismo que `tools/build_linux.sh` del port: SDK en su commit con su parche y los nuestros, codegen y juego (podman, clang 19) | ~20 min (1.ª vez) | 6,7 GB |
 | rumble-roses-xx | compila el SDK v0.10.0 parcheado, genera el código del xex y compila el juego sin el renderizador nativo, solo D3D12 (podman, clang 20) | ~15 min (1.ª vez) | 3,7 GB |
 | mario-kart-gp, mario-kart-gp2 | copian el disco a `ISO/` y compilan el juego con `opengp-cli` del port en el contenedor (`tools/opengp.sh`; GCC 13); fuera el lanzador Qt y el SDK | ~8 min | 363-509 MB |
+| tatsunoko-vs-capcom | extrae el disco con `dolphin-tool` (flatpak de Dolphin), lo pasa a C con `emit.py` del port y compila en el contenedor (clang, `linux/CMakeLists.txt`) | ~6 min (sin probar con el disco bueno) | — |
 
 Casi todo el tamaño de los DOA es el disco extraído (`private/`).
 
 ### `build/steamdeck.sh`: punto de entrada común en la Deck
 
 Todos los juegos Linux (doa3, doa2u, doaxtreme, castlevania-son,
-drakengard3, vf3tb, urban-reign, soulcalibur, soulcalibur2, jsrf, hyrule-warriors, lollipop-chainsaw, bayonetta2, bayonetta3, doa4-linux, doax2-linux, bomberman64, bomberman-hero, tekken6, rumble-roses-xx, mario-kart-gp, mario-kart-gp2) tienen `build/steamdeck.sh`, así que en la
+drakengard3, vf3tb, urban-reign, soulcalibur, soulcalibur2, jsrf, hyrule-warriors, lollipop-chainsaw, bayonetta2, bayonetta3, doa4-linux, doax2-linux, bomberman64, bomberman-hero, tekken6, rumble-roses-xx, mario-kart-gp, mario-kart-gp2, tatsunoko-vs-capcom) tienen `build/steamdeck.sh`, así que en la
 Deck se añaden a Steam igual. En los binarios listos solo lanza el ejecutable
 desde su carpeta (`write_steamdeck_launcher <ejecutable> [args…]`; p. ej.
 `urban-reign --game`). En los DOA hace además esto:
