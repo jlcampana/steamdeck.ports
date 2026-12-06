@@ -12,6 +12,8 @@ añade al final).
   {"titulo": "…",
    "opciones": [{"archivo": "config/graphics.ini", "clave": "resolution_scale",
                  "titulo": "…", "valores": [["1.0", "texto"], …], "defecto": "1.0"}, …]}
+Con "seccion": "video", la clave se busca (o se añade) solo dentro de
+«[video]» (.toml, .ini con secciones); sin ella, en todo el archivo.
 Los archivos son relativos a <carpeta del juego>. La opción con
 "archivo": "opciones.conf" y "clave": "MENU" decide si el menú sale al
 arrancar (deck-launch.sh la lee).
@@ -52,37 +54,75 @@ def key_re(key):
     return re.compile(r"^(\s*" + re.escape(key) + r"\s*=\s*)([^;#\r\n]*?)(\s*([;#].*)?)$")
 
 
-def read_value(path, key):
-    try:
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                m = key_re(key).match(line.rstrip("\n"))
-                if m:
-                    return m.group(2).strip()
-    except OSError:
-        pass
+SECTION_RE = re.compile(r"^\s*\[([^\[\]]+)\]\s*([;#].*)?$")
+
+
+def find_key(lines, section, key):
+    """Índice de la primera línea de la clave, o None. section None: en todo
+    el archivo; si no, solo entre «[section]» y la sección siguiente."""
+    cur = None
+    for i, line in enumerate(lines):
+        m = SECTION_RE.match(line.rstrip("\r"))
+        if m:
+            cur = m.group(1).strip()
+            continue
+        if (section is None or cur == section) and key_re(key).match(line.rstrip("\r")):
+            return i
     return None
 
 
-def write_values(path, values):
-    """values: {clave: valor}. Cambia el valor de la primera línea de cada clave."""
+def read_lines(path):
     try:
         with open(path, encoding="utf-8", newline="") as f:
-            lines = f.read().split("\n")
+            return f.read().split("\n")
     except OSError:
-        lines = []
-    pending = dict(values)
-    for i, line in enumerate(lines):
-        for key in list(pending):
-            m = key_re(key).match(line.rstrip("\r"))
-            if m:
-                end = "\r" if line.endswith("\r") else ""
-                lines[i] = m.group(1) + pending.pop(key) + m.group(3) + end
-                break
-    while lines and lines[-1] == "":
+        return []
+
+
+def read_value(path, key, section=None):
+    lines = read_lines(path)
+    i = find_key(lines, section, key)
+    if i is None:
+        return None
+    return key_re(key).match(lines[i].rstrip("\r")).group(2).strip()
+
+
+def write_values(path, values):
+    """values: {(sección o None, clave): valor}. Cambia el valor de la primera
+    línea de cada clave (dentro de su sección, si la tiene). Una clave que
+    falta se añade al final de su sección (o del archivo); una sección que
+    falta, al final del archivo."""
+    lines = read_lines(path)
+    while lines and lines[-1] in ("", "\r"):
         lines.pop()
     sep = " = " if any(re.match(r"^\s*\w+ = ", l) for l in lines) else "="
-    lines += [f"{k}{sep}{v}" for k, v in pending.items()]
+    for (section, key), value in values.items():
+        i = find_key(lines, section, key)
+        if i is not None:
+            line = lines[i]
+            m = key_re(key).match(line.rstrip("\r"))
+            end = "\r" if line.endswith("\r") else ""
+            lines[i] = m.group(1) + value + m.group(3) + end
+            continue
+        new = f"{key}{sep}{value}"
+        if section is None:
+            lines.append(new)
+            continue
+        head = next((j for j, l in enumerate(lines)
+                     if (m := SECTION_RE.match(l.rstrip("\r"))) and m.group(1).strip() == section), None)
+        if head is None:
+            if lines:
+                lines.append("")
+            lines += [f"[{section}]", new]
+            continue
+        # tras la última línea no vacía de la sección
+        last = head
+        for j in range(head + 1, len(lines)):
+            if SECTION_RE.match(lines[j].rstrip("\r")):
+                break
+            if lines[j].strip():
+                last = j
+        lines.insert(last + 1, new)
     tmp = path + ".tmp"
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(tmp, "w", encoding="utf-8", newline="") as f:
@@ -156,7 +196,7 @@ class Menu(Gtk.Window):
         self.options = spec["opciones"]
         self.choice = []
         for o in self.options:
-            cur = read_value(self.path(o), o["clave"])
+            cur = read_value(self.path(o), o["clave"], o.get("seccion"))
             vals = [v for v, _ in o["valores"]]
             if cur is None:
                 cur = o.get("defecto", vals[0])
@@ -267,7 +307,7 @@ class Menu(Gtk.Window):
         if play:
             by_file = {}
             for i, o in enumerate(self.options):
-                by_file.setdefault(self.path(o), {})[o["clave"]] = o["valores"][self.choice[i]][0]
+                by_file.setdefault(self.path(o), {})[(o.get("seccion"), o["clave"])] = o["valores"][self.choice[i]][0]
             for path, values in by_file.items():
                 write_values(path, values)
         self.result = 0 if play else 1

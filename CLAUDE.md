@@ -34,7 +34,8 @@ juegos de Xbox/Xbox 360:
   `soulcalibur`, `doa4-linux`, `doax2`, `doax2-linux`, `soulcalibur2`,
   `jsrf`, `hyrule-warriors`, `lollipop-chainsaw`, `bayonetta2`,
   `bayonetta3`, `bomberman64`, `bomberman-hero`, `tekken6`,
-  `rumble-roses-xx` (`vrdeluxe` se quitó el 2026-11-26).
+  `rumble-roses-xx`, `mario-kart-gp`, `mario-kart-gp2` (`vrdeluxe` se
+  quitó el 2026-11-26).
 - Nunca subir archivos de juego: `isos/`, `latest/`, `ports.db`,
   `games/*/latest/`, `games/*/build/` están en `.gitignore`.
 - Los assets de Castlevania SON los extrae el usuario a mano en
@@ -60,7 +61,8 @@ juegos de Xbox/Xbox 360:
   `games/<id>/opciones.json` + `games/<id>/deck-launch.sh` (lo llama
   `steamdeck.sh`; `opciones.conf` va en `KEEP`). Las opciones van al
   archivo de ajustes del juego (`.ini`, `.toml`: Bayonetta 2 y 3, Rumble
-  Roses XX) o, si solo hay opciones de arranque, a `opciones.conf` y
+  Roses XX; con `"seccion"` en `opciones.json` si el archivo tiene
+  secciones, como el `settings.toml` de Mario Kart Arcade GP) o, si solo hay opciones de arranque, a `opciones.conf` y
   `deck-launch.sh` las convierte en argumentos (Tekken 6). Modelo más
   libre: `games/doax2-linux/launcher.py` (Python + GTK3, que trae
   SteamOS). Valores pensados para la Deck: medir y anotar cuáles van a
@@ -277,6 +279,19 @@ proyecto [`.claude/skills/add-game/SKILL.md`](.claude/skills/add-game/SKILL.md):
   (el de fibras rehecho: el contexto cambia). El renderizador «nativo» del
   port es solo D3D12: en Linux va el emulado (Vulkan). Menú de ajustes del
   juego: F4 o Back+Start. `--input_script=<archivo>` simula el mando.
+- **Mario Kart Arcade GP y GP 2** (Triforce, `mario-kart-gp`,
+  `mario-kart-gp2`, OpenGP): un port con los dos juegos; dos ids (dos
+  juegos en Steam, decisión del usuario) con la misma release y
+  `tools/opengp.sh`. La release de Linux es el paquete del instalador, **sin
+  el juego compilado**: `opengp-cli --only GGPE0N <iso>` lo compila con el
+  compilador del sistema (aquí, en el contenedor; SteamOS no tiene). Solo
+  discos USA (SHA-1 del `main.dol`); la japonesa de GP 2 de `isos/` no
+  vale. El juego lee el disco al jugar y lo busca solo en `ISO/` junto al
+  ejecutable. `user/images.toml` (ruta absoluta) se borra. `settings.toml`
+  a medias vale (`free_play`, `fullscreen`). Pruebas sin ventana:
+  `--headless --timeout N --screenshot-every N --input "700 gas=255; …"`
+  (capturas en `user/screenshots/`).
+
 - **Tekken Tag Tournament 2** (`shihabal3amri/tekken-tag-tournament-2-pc`,
   en `ports.md`): **no añadido** (decisión del usuario, 2026-11-27: lo
   quería Linux y no es viable; Proton queda para más tarde). Usa
@@ -988,6 +1003,22 @@ gastar espacio.
    `game.conf`). Sus archivos se conservan. Para que desaparezcan de
    «Ports por red» hay que reiniciar `serve.sh`.
 
+### 2026-12-06
+
+1. `/add-game` con los dos juegos nuevos de `ports.md`: **Mario Kart
+   Arcade GP** (OpenGP, los dos juegos, como `mario-kart-gp` y
+   `mario-kart-gp2`, decisión del usuario) y Tatsunoko vs. Capcom (después;
+   pide la ISO europea STKP08, y el `.rar` de `isos/` aún se descargaba).
+   OpenGP: `tools/opengp.sh`; ~8 min cada uno (4 núcleos), `build/` 363 y
+   509 MB, paquetes 196 y 328 MB en `DEST`. Probados desde otra ruta sin
+   ventana (capturas: tarjeta Mario y elección de clase, con partidas
+   gratis) e instalador con HOME falso (reinstalar conserva `user/` y
+   `opciones.conf`). Menú de opciones sobre `user/settings.toml`:
+   `tools/deck/opciones.py` admite ahora `"seccion"` (claves dentro de
+   `[sección]`; si falta, se añade en su sección). Imágenes: SteamGridDB no
+   respondía (timeout); el enlace de `ports.md` (37168) va en GP 2, a
+   comprobar. `/run/media/pandi/Stuff` es ext4: sin reflink, `cp -a` normal.
+
 ### Pendiente
 
 - [x] `tools/install.sh`.
@@ -1039,6 +1070,9 @@ gastar espacio.
 - [ ] tekken6 y rumble-roses-xx: probar en la Deck (imagen, mando,
       rendimiento; rumble-roses-xx con el arreglo de la espera activa) y
       elegir imágenes.
+- [ ] mario-kart-gp y mario-kart-gp2: probar en la Deck (mando,
+      rendimiento, menú de opciones), imágenes de SteamGridDB (GP 1 sin
+      enlace) y elegirlas.
 - [ ] Tekken Tag Tournament 2: con Proton (su instalador con `/silent`)
       cuando lo diga el usuario.
 - [ ] DOA4: quitar el arreglo del puerto 1000 cuando salga la 0.3.8 (ya se

@@ -1,0 +1,156 @@
+{
+ "titulo": "Mario Kart Arcade GP",
+ "nota": "Los mismos ajustes que el menú del juego (Esc, o Back+Start en el mando). Mando: gatillo derecho acelera, izquierdo frena, A objeto, Start empieza.",
+ "opciones": [
+  {
+   "archivo": "user/settings.toml",
+   "seccion": "video",
+   "clave": "fullscreen",
+   "titulo": "Pantalla completa",
+   "valores": [
+    [
+     "true",
+     "Sí"
+    ],
+    [
+     "false",
+     "No (ventana)"
+    ]
+   ],
+   "defecto": "true"
+  },
+  {
+   "archivo": "user/settings.toml",
+   "seccion": "video",
+   "clave": "aspect_ratio",
+   "titulo": "Proporción",
+   "valores": [
+    [
+     "\"auto\"",
+     "La de la pantalla (16:10 en la Deck: se ve más a los lados)"
+    ],
+    [
+     "\"4:3\"",
+     "4:3 (la de la recreativa)"
+    ],
+    [
+     "\"16:9\"",
+     "16:9"
+    ],
+    [
+     "\"16:10\"",
+     "16:10"
+    ]
+   ],
+   "defecto": "\"auto\""
+  },
+  {
+   "archivo": "user/settings.toml",
+   "seccion": "video",
+   "clave": "internal_resolution",
+   "titulo": "Resolución interna",
+   "valores": [
+    [
+     "0",
+     "Según la pantalla (×2 en la Deck)"
+    ],
+    [
+     "1",
+     "×1 (la de la recreativa, 640 × 480)"
+    ],
+    [
+     "2",
+     "×2"
+    ],
+    [
+     "3",
+     "×3"
+    ],
+    [
+     "4",
+     "×4"
+    ]
+   ],
+   "defecto": "0"
+  },
+  {
+   "archivo": "user/settings.toml",
+   "seccion": "video",
+   "clave": "vsync",
+   "titulo": "Sincronización vertical",
+   "valores": [
+    [
+     "true",
+     "Sí"
+    ],
+    [
+     "false",
+     "No"
+    ]
+   ],
+   "defecto": "true"
+  },
+  {
+   "archivo": "user/settings.toml",
+   "seccion": "audio",
+   "clave": "volume",
+   "titulo": "Volumen",
+   "valores": [
+    [
+     "100",
+     "100 %"
+    ],
+    [
+     "75",
+     "75 %"
+    ],
+    [
+     "50",
+     "50 %"
+    ],
+    [
+     "25",
+     "25 %"
+    ],
+    [
+     "0",
+     "Sin sonido"
+    ]
+   ],
+   "defecto": "100"
+  },
+  {
+   "archivo": "user/settings.toml",
+   "seccion": "game",
+   "clave": "free_play",
+   "titulo": "Partidas gratis",
+   "valores": [
+    [
+     "true",
+     "Sí (sin monedas)"
+    ],
+    [
+     "false",
+     "No (Back mete una moneda)"
+    ]
+   ],
+   "defecto": "true"
+  },
+  {
+   "archivo": "opciones.conf",
+   "clave": "MENU",
+   "titulo": "Mostrar este menú al arrancar",
+   "valores": [
+    [
+     "1",
+     "Sí"
+    ],
+    [
+     "0",
+     "No (para volver: MENU=1 en opciones.conf)"
+    ]
+   ],
+   "defecto": "1"
+  }
+ ]
+}

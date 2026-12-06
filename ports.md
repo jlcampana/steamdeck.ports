@@ -131,3 +131,15 @@
 - Nombre: RumbleRosesXX
 - Release: https://github.com/360recomper/RumbleRosesReX/releases
 - SteamGridDB: https://www.steamgriddb.com/game/5281201
+
+## Mario Kart GP
+
+- Nombre: MarioKartGP
+- Release: https://github.com/OpenGP-dev/OpenGP/releases
+- SteamGridDB: https://www.steamgriddb.com/game/37168
+
+## Tatsunoko VS Capcom
+
+- Nombre: Tatsunoko VS Capcom
+- Release: https://github.com/kensaiken/TvC-Stars/releases
+- SteamGridDB: https://www.steamgriddb.com/game/11899

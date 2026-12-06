@@ -22,3 +22,5 @@ bomberman64	RevoSucks/BM64Recomp	^BM64Recompiled-Linux-X64-Release\.zip$
 bomberman-hero	RevoSucks/BMHeroRecomp	^BMHeroRecompiled-Linux-X64-Release\.zip$
 tekken6	mahmoud-mess/tekken6-recomp	@branch:main
 rumble-roses-xx	360recomper/RumbleRosesReX	@source
+mario-kart-gp	OpenGP-dev/OpenGP	^OpenGP-.*-linux-x64\.tar\.gz$
+mario-kart-gp2	OpenGP-dev/OpenGP	^OpenGP-.*-linux-x64\.tar\.gz$
