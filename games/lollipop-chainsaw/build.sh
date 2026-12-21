@@ -201,14 +201,21 @@ write_steamdeck_launcher lollipop
 # Las rutas que pasa el lanzador de Windows (Installer.cs), con las de esta
 # instalación: disco, partidas y ajustes (user/), cachés (cache/). Vulkan
 # (en Linux no hay D3D12).
+# Mando en la Deck: en el modo Juego SDL puede creer que la ventana no tiene
+# el foco y tirar los botones (como en JSRF): SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS.
+# Y con dos mandos (el de la Deck y uno externo) cada uno iría a un jugador:
+# hid.shared_pads los junta todos en el jugador 1 (el juego es de uno).
 python3 - "$BUILD/steamdeck.sh" <<'PY'
 import sys
 p = sys.argv[1]
 s = open(p).read()
 a = 'exec "$HERE/lollipop" "$@"\n'
-assert s.count(a) == 1, "steamdeck.sh inesperado"
+c = 'cd "$HERE"\n'
+assert s.count(a) == 1 and s.count(c) == 1, "steamdeck.sh inesperado"
+s = s.replace(c, 'export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1\n' + c)
 open(p, "w").write(s.replace(a, 'exec "$HERE/lollipop" --game_data_root="$HERE/game" '
-    '--user_data_root="$HERE/user" --cache_root="$HERE/cache" --lollipop_gpu_backend=vulkan "$@"\n'))
+    '--user_data_root="$HERE/user" --cache_root="$HERE/cache" --lollipop_gpu_backend=vulkan '
+    '--hid.shared_pads=true "$@"\n'))
 PY
 bash -n "$BUILD/steamdeck.sh"
 finish_build
