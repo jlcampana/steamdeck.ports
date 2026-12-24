@@ -993,7 +993,7 @@ gastar espacio.
     tekken6 ya lo traían arreglado por su port, lollipop-chainsaw (v0.11)
     espera con variables de condición. En la Deck no se puede usar
     `eu-stack`/`gdb` (`ptrace_scope=1`, sin `sudo`): la pila se sacó en el
-    PC. La IP de la Deck cambia; mejor `deck@steamdeck-familycat.local`.
+    PC. La IP de la Deck cambia; mejor `deck@<nombre>.local`.
 
 11. **Tekken 6 con resolución baja en la Deck** (aviso del usuario): es la
     de la consola (1024×576) y `--res` del port solo baja. Menú de
