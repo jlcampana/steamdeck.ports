@@ -1076,7 +1076,9 @@ gastar espacio.
 
 - [x] Tanda del 2026-12-25: 13 de 14 compilados (falla tatsunoko-vs-capcom) y
       los 9 que ya estaban en la Deck, instalados con su versión nueva.
-- [ ] rumble-roses-xx 1.8.1 (con nuestro parche): arrancarlo en la Deck.
+- [ ] rumble-roses-xx 1.8.1 (con nuestro parche): jugar en la Deck. Arranca y
+      sale bien (40 s, 2026-12-26), con el renderizador emulado (el nativo no
+      existe en Linux) y un aviso `game heap alloc failed` en el log.
 - [ ] tatsunoko-vs-capcom: rehacer `patches/0001-linux.patch` para la 0.5.2.
 - [ ] doaxtreme: las partidas van en `private/setup-<hash>/…`, que cambia con
       la versión, y `KEEP` no las conserva al actualizar.
