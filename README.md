@@ -578,8 +578,8 @@ Valve, y no usan contenedor. Detalles en `games/<id>/README.md`.
 - [x] `games/<id>/build.sh`. Los 5 construidos en el PC.
 - [x] Una sola imagen de compilación (`tools/docker/ubuntu-build.Dockerfile`).
 - [x] `steamdeck.sh` como punto de entrada común de los juegos Linux.
-- [ ] Script para distribuir los builds a la Deck.
-- [ ] Probar los builds en la Deck.
+- [x] Script para distribuir los builds a la Deck: `tools/serve.sh` (instalación por red).
+- [ ] Probar los builds en la Deck: juego a juego, en la lista de pendientes de `CLAUDE.md`.
 
 Espacio: cada build de un DOA extrae su ISO (~4 GB). Con btrfs, `cp
 --reflink` evita duplicar datos al copiar ISOs dentro de `build/`.
