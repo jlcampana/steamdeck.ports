@@ -1,0 +1,185 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index d716e7f..1df5075 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -32,7 +32,9 @@ else()
+ endif()
+ 
+ rexglue_setup_target(rumble_roses_xx GPU_PLUGINS xenos)
+-target_link_libraries(rumble_roses_xx PRIVATE windowscodecs shlwapi ole32)
++if(WIN32)
++    target_link_libraries(rumble_roses_xx PRIVATE windowscodecs shlwapi ole32)
++endif()
+ 
+ if(RRXX_TU2)
+     target_compile_definitions(rumble_roses_xx PRIVATE RRXX_TU2=1)
+diff --git a/src/japanese_media.h b/src/japanese_media.h
+index fbc3df8..f2f2ee6 100644
+--- a/src/japanese_media.h
++++ b/src/japanese_media.h
+@@ -42,8 +42,12 @@ inline void ConfigureJapaneseMedia(rex::filesystem::VirtualFileSystem& vfs,
+                                    const std::filesystem::path& game, bool japan) {
+   namespace fs = std::filesystem;
+   using rex::filesystem::HostPathEntry;
++#ifdef _WIN32
+   size_t skip = 0;
+   if (getenv_s(&skip, nullptr, 0, "RRXX_SKIP_JAPANESE_MEDIA") == 0 && skip) return;
++#else
++  if (std::getenv("RRXX_SKIP_JAPANESE_MEDIA")) return;
++#endif
+   std::ifstream in(game / "japanese-voices.txt");
+   std::string choice;
+   std::getline(in, choice);
+diff --git a/src/screenshot.cpp b/src/screenshot.cpp
+index 004bfd0..c9c95e8 100644
+--- a/src/screenshot.cpp
++++ b/src/screenshot.cpp
+@@ -12,10 +12,19 @@
+ #include "native/ufc_resources.h"
+ #endif
+ 
++#ifdef _WIN32
+ #include <windows.h>
+ #include <shlwapi.h>
+ #include <wincodec.h>
+ #include <wrl/client.h>
++#else
++#include <array>
++#include <chrono>
++#include <cstdio>
++#include <ctime>
++#include <string>
++#include <vector>
++#endif
+ 
+ #include <cstring>
+ #include <exception>
+@@ -24,7 +33,9 @@
+ 
+ namespace rrxx::freecam {
+ namespace {
++#ifdef _WIN32
+ using Microsoft::WRL::ComPtr;
++#endif
+ using rex::ui::RawImage;
+ namespace fs = std::filesystem;
+ 
+@@ -67,6 +78,7 @@ bool ReadNativePhoto(uint32_t texture, RawImage& image) {
+ }
+ #endif
+ 
++#ifdef _WIN32
+ bool EncodePng(IStream* stream, RawImage& image) {
+   ComPtr<IWICImagingFactory> factory;
+   ComPtr<IWICBitmapEncoder> encoder;
+@@ -107,6 +119,76 @@ bool WritePng(const fs::path& path, RawImage& image) {
+   if (!saved) fs::remove(path, ec);
+   return saved;
+ }
++#else
++// Linux (steamdeck-ports): no WIC here. PNG with stored (uncompressed) deflate blocks.
++void PutBe32(std::vector<uint8_t>& out, uint32_t v) {
++  for (int shift = 24; shift >= 0; shift -= 8) out.push_back(uint8_t(v >> shift));
++}
++
++void PutChunk(std::vector<uint8_t>& out, const char* type, const std::vector<uint8_t>& data) {
++  static const auto table = [] {
++    std::array<uint32_t, 256> t{};
++    for (uint32_t n = 0; n < 256; ++n) {
++      uint32_t c = n;
++      for (int k = 0; k < 8; ++k) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
++      t[n] = c;
++    }
++    return t;
++  }();
++  PutBe32(out, uint32_t(data.size()));
++  const size_t start = out.size();
++  out.insert(out.end(), type, type + 4);
++  out.insert(out.end(), data.begin(), data.end());
++  uint32_t crc = 0xFFFFFFFFu;
++  for (size_t i = start; i < out.size(); ++i) crc = table[(crc ^ out[i]) & 0xFF] ^ (crc >> 8);
++  PutBe32(out, ~crc);
++}
++
++bool WritePng(const fs::path& path, RawImage& image) {
++  std::error_code ec;
++  fs::create_directories(path.parent_path(), ec);
++  if (ec) return false;
++  // Rows: filter 0 + opaque RGB. Guest alpha is not display opacity.
++  std::vector<uint8_t> raw;
++  raw.reserve((size_t(image.width) * 3 + 1) * image.height);
++  for (uint32_t y = 0; y < image.height; ++y) {
++    const auto* in = image.data.data() + size_t(y) * image.stride;
++    raw.push_back(0);
++    for (uint32_t x = 0; x < image.width; ++x, in += 4) raw.insert(raw.end(), in, in + 3);
++  }
++  std::vector<uint8_t> idat = {0x78, 0x01};
++  uint32_t a = 1, b = 0;
++  for (size_t pos = 0; pos < raw.size();) {
++    const size_t n = raw.size() - pos < 65535 ? raw.size() - pos : 65535;
++    idat.push_back(pos + n == raw.size() ? 1 : 0);
++    idat.push_back(uint8_t(n));
++    idat.push_back(uint8_t(n >> 8));
++    idat.push_back(uint8_t(~n));
++    idat.push_back(uint8_t(~n >> 8));
++    for (size_t i = pos; i < pos + n; ++i) {
++      a = (a + raw[i]) % 65521;
++      b = (b + a) % 65521;
++    }
++    idat.insert(idat.end(), raw.begin() + pos, raw.begin() + pos + n);
++    pos += n;
++  }
++  PutBe32(idat, (b << 16) | a);
++  std::vector<uint8_t> ihdr;
++  PutBe32(ihdr, image.width);
++  PutBe32(ihdr, image.height);
++  ihdr.insert(ihdr.end(), {8, 2, 0, 0, 0});  // 8 bits, RGB
++  std::vector<uint8_t> out = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
++  PutChunk(out, "IHDR", ihdr);
++  PutChunk(out, "IDAT", idat);
++  PutChunk(out, "IEND", {});
++  std::FILE* file = std::fopen(path.c_str(), "wbx");  // x: never overwrite
++  if (!file) return false;
++  bool saved = std::fwrite(out.data(), 1, out.size(), file) == out.size();
++  saved = std::fclose(file) == 0 && saved;
++  if (!saved) fs::remove(path, ec);
++  return saved;
++}
++#endif
+ }  // namespace
+ 
+ bool CaptureFromPresenter() {
+@@ -135,18 +217,33 @@ void SaveScreenshot(uint32_t texture) try {
+     REXLOG_ERROR("Free camera screenshot readback failed");
+     return;
+   }
++#ifdef _WIN32
+   SYSTEMTIME now;
+   GetLocalTime(&now);
+   const auto name = fmt::format("RRXX_{:04}{:02}{:02}_{:02}{:02}{:02}_{:03}.png",
+       now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond, now.wMilliseconds);
++#else
++  const auto clock = std::chrono::system_clock::now();
++  const std::time_t seconds = std::chrono::system_clock::to_time_t(clock);
++  const int millis = int(std::chrono::duration_cast<std::chrono::milliseconds>(
++      clock.time_since_epoch()).count() % 1000);
++  std::tm now{};
++  localtime_r(&seconds, &now);
++  const auto name = fmt::format("RRXX_{:04}{:02}{:02}_{:02}{:02}{:02}_{:03}.png",
++      now.tm_year + 1900, now.tm_mon + 1, now.tm_mday, now.tm_hour, now.tm_min, now.tm_sec, millis);
++#endif
+   const auto path = rex::filesystem::GetExecutableFolder().parent_path() / "screenshots" / name;
+   // Keep at most one encoder running. The worker owns its pixels, never the guest texture.
+   static thread_local std::future<void> writer;
+   if (writer.valid()) writer.wait();
+   writer = std::async(std::launch::async, [path, image = std::move(image)]() mutable {
++#ifdef _WIN32
+     const HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+     const bool saved = SUCCEEDED(hr) && WritePng(path, image);
+     if (SUCCEEDED(hr)) CoUninitialize();
++#else
++    const bool saved = WritePng(path, image);
++#endif
+     if (saved) {
+       REXLOG_INFO("Screenshot saved: {} ({}x{})", rex::path_to_utf8(path), image.width, image.height);
+     } else {

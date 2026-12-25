@@ -57,6 +57,11 @@ el contenedor `rexglue-build` (Ubuntu 24.04, clang 20, el del preset
 Primera vez: ~15 min en este PC (`-j 2`, con otro build a la vez).
 `work/` (6,3 GB) se conserva. `build/` 3,7 GB, paquete 2,8 GB.
 
+Parche nuestro del juego (`patches/game/0001-linux.patch`, desde la 1.8.1):
+las capturas de la cámara libre usaban WIC (Windows) y en Linux se escribe un
+PNG propio, sin comprimir; `getenv_s` → `getenv`; y las bibliotecas de Windows,
+solo en Windows.
+
 Parches nuestros del SDK (`patches/rexglue-sdk/`): los de doax2-linux
 (fibras de POSIX, `shm_unlink` de la memoria del juego, RenderDoc solo si
 ya está cargado). El de fibras y `/dev/shm` se rehízo con el contexto de

@@ -147,17 +147,30 @@ run_in_container() {
     local user_args=(--user "$(id -u):$(id -g)")
     [[ "$engine" == podman ]] && user_args=(--userns=keep-id)
     log "Ejecutando en el contenedor: $*"
-    local tty=(-i); [[ -t 0 && -t 1 ]] && tty=(-it)
+    # Sin terminal ni entrada: los ports no se paran a preguntar y toman lo
+    # normal (doa3: con vídeos; doa2u: los discos opcionales de isos/).
     local isos_mount=()
     [[ -d "$ISOS_REAL" && "$ISOS_REAL" != "$ROOT"/* ]] && isos_mount=(-v "$ISOS_REAL:$ISOS_REAL:ro")
-    "$engine" run --rm "${tty[@]}" \
+    "$engine" run --rm \
         "${user_args[@]}" \
         --security-opt label=disable \
         -v "$ROOT:$ROOT" \
         "${isos_mount[@]}" \
         -w "${CONTAINER_WORKDIR:-$BUILD}" \
         -e HOME=/tmp \
-        "$image" "$@"
+        "$image" "$@" </dev/null
+}
+
+# Borra las carpetas de compilación ($1 = la de CMakeCache.txt; el resto, las
+# que dependen de ella, p. ej. el SDK instalado) si se hicieron en otra ruta:
+# CMake se niega a usarlas (pasó al mover el proyecto a losgatos.network).
+discard_moved_cmake() {
+    local cache="$1/CMakeCache.txt" was
+    [[ -f "$cache" ]] || return 0
+    was="$(sed -n 's/^CMAKE_CACHEFILE_DIR:INTERNAL=//p' "$cache")"
+    [[ "$was" == "$1" ]] && return 0
+    log "Compilación hecha en otra ruta ($was): se borra y se recompila entera"
+    rm -rf -- "$@"
 }
 
 # Avisa si los ficheros de configuración del build guardan rutas absolutas

@@ -121,16 +121,15 @@ proyecto [`.claude/skills/add-game/SKILL.md`](.claude/skills/add-game/SKILL.md):
   `doa4_game_files`/`doa4_user_data` (rutas `Z:/…`) en `dead_or_alive_4.toml`
   para que no salga la pantalla de configuración.
 
-- **doa4-linux**: segunda variante de DOA4, nativa de Linux, compilada aquí
-  del código de la release (`@source`; `update.sh` admite ahora `@source`
-  en repos con solo prereleases). SDK ReXGlue en el commit de
-  `netplay_sdk.txt`, clang 23 (`games/doa4-linux/Dockerfile`, primer juego
-  con Dockerfile propio: `run_in_container` lo usa si existe). Compila en
-  `games/doa4-linux/work/` (se conserva; ~40 min la primera vez con
-  `-j 2`). Se identifica como `dev`: online solo con el mismo build. En PCs
-  con menos de 6 procesadores lógicos el SDK no fija la afinidad de los
-  hilos y **se congela a veces al arrancar** (este PC, 4: 2 de 5; con 2
-  núcleos, siempre). La Deck tiene 8 y allí va bien (prueba del usuario).
+- **doa4-linux**: la **release oficial de Linux** del port (desde el
+  2026-12-25, 0.4.47; hasta la 0.3.8 se compilaba aquí, ver el historial de
+  git). `steamdeck.sh` usa `user_data/` y no `user/` porque ahí estaban las
+  partidas de la Deck. Con la 0.3.8, en PCs con menos de 6 procesadores
+  lógicos se congelaba a veces al arrancar.
+- **Compilaciones en `work/`:** si se mueve el proyecto, CMake no acepta la
+  caché de la ruta antigua; `discard_moved_cmake` (`tools/lib.sh`) la borra.
+- **`git apply` dentro de `work/`** (sin repo propio): con
+  `GIT_CEILING_DIRECTORIES="$WORK"`; si no, se salta los archivos sin avisar.
 - **DOAX2** (`doax2`, Proton): la release de Windows con su lanzador Win32
   (arranca `out/game/doax2.exe` con ~50 opciones y rutas relativas). El zip
   trae rutas con `\` y `out/game` sin permiso de lectura (`update.sh`:
@@ -1044,7 +1043,42 @@ gastar espacio.
    (F1) dibujado con cairo, probado aparte a PNG. Falta el disco europeo
    para jugar, empaquetar y probar en la Deck.
 
+### 2026-12-25
+
+1. `update.sh` con 14 versiones nuevas. **doa4-linux** pasa a la release
+   oficial de Linux.
+2. **rumble-roses-xx** 1.8.1: parche nuestro del juego para Linux
+   (`patches/game/0001-linux.patch`).
+3. **tatsunoko-vs-capcom** 0.5.2: `patches/0001-linux.patch` ya no encaja
+   (`rb_vk.c`, `render.c`); pendiente de rehacer.
+4. `KEEP`: se perdían al actualizar el ranking de vf3tb (está en `vf3tb/`),
+   y ahora también se guardan la cuenta online de doa2u y la música propia
+   de doaxtreme.
+5. **Builds sin preguntas** (petición del usuario): `run_in_container` ya no
+   da terminal ni entrada al contenedor. doa3 instala siempre los vídeos y
+   doa2u usa los discos opcionales que haya en `isos/`.
+
+6. **Bañadores de DOAX2 en doa4-linux**: ya no van en el paquete; importados
+   en la Deck (367, 575 MB, 2 min 30 s) sin diálogos. Con `systemd-run
+   --user` y no con `setsid`: colgado de la sesión SSH, el juego se cerró al
+   cortarla. El log acaba en `import: result kImported`. Quitado su
+   `KEEP_EXCLUDE`, que perdería el `manifest.txt` al actualizar:
+
+       systemd-run --user --collect --unit=doa4-trajes \
+         -E DISPLAY=:0 -E XDG_RUNTIME_DIR=/run/user/1000 \
+         -E DOA4_SETUP_TEST="doax2=$HOME/Games/doax2-linux/game" \
+         ~/Games/doa4-linux/steamdeck.sh --doa4_suits_import_pending=true
+       systemctl --user stop doa4-trajes   # al terminar
+7. **SSH a la Deck por Wi-Fi**: si da «Connection timed out» y el ping
+   responde, `ssh -o IPQoS=none` (se pierden los paquetes con marca `ef`).
+
 ### Pendiente
+
+- [ ] Instalar en la Deck lo que queda de la tanda del 2026-12-25 (doax2-linux,
+      soulcalibur2, rumble-roses-xx).
+- [ ] tatsunoko-vs-capcom: rehacer `patches/0001-linux.patch` para la 0.5.2.
+- [ ] doaxtreme: las partidas van en `private/setup-<hash>/…`, que cambia con
+      la versión, y `KEEP` no las conserva al actualizar.
 
 - [x] `tools/install.sh`.
 - [x] `build.sh` de los 5 juegos (+ `Dockerfile` en doaxtreme, doa3, doa2u).

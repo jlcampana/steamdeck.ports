@@ -106,6 +106,8 @@ if [[ "$(cat "$WORK/.compilador" 2>/dev/null)" != "clang-$CLANG" ]]; then
     log "Compilador nuevo (clang-$CLANG): se borran las compilaciones anteriores"
     rm -rf "$SDK/out/build" "$SDK/out/install" "$SRC/out"
 fi
+discard_moved_cmake "$SDK/out/build/linux-amd64" "$SDK_INSTALL"
+discard_moved_cmake "$OUT"
 log "Compilando SDK, código generado y juego con -j $JOBS"
 CONTAINER_WORKDIR="$SRC" run_in_container bash -c "
     set -euo pipefail

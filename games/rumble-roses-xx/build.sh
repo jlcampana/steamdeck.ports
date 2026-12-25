@@ -53,6 +53,13 @@ mkdir -p "$WORK"
 log "Copiando el código ($TAG) en work/src"
 rsync -a --delete --exclude=/out/ --exclude=/generated/default/ --exclude=/assets/ \
     "$LATEST/" "$SRC/"
+# Parches nuestros del juego (rsync acaba de dejar los archivos originales)
+for p in "$GAME_DIR"/patches/game/*.patch; do
+    log "Juego: parche nuestro $(basename "$p")"
+    # work/src está dentro del repo del proyecto: sin el tope, git apply se
+    # salta los archivos sin avisar.
+    GIT_CEILING_DIRECTORIES="$WORK" git -C "$SRC" apply "$p" || die "$(basename "$p") no encaja con $TAG"
+done
 
 # --- 2. SDK v0.10.0 + parche del port + los nuestros ---
 patch_file="$SRC/sdk-patch/rexglue-sdk-v0.10-all-fixes.patch"
@@ -91,6 +98,8 @@ fi
 log "SHA-1 de default.xex correcto"
 
 # --- 4. SDK, codegen y juego (contenedor) ---
+discard_moved_cmake "$SDK/out/build/linux-amd64" "$SDK_INSTALL"
+discard_moved_cmake "$OUT"
 log "Compilando SDK, código generado y juego con -j $JOBS"
 CONTAINER_WORKDIR="$SRC" run_in_container bash -c "
     set -euo pipefail
