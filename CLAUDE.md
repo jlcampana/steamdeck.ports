@@ -1074,8 +1074,9 @@ gastar espacio.
 
 ### Pendiente
 
-- [ ] Instalar en la Deck lo que queda de la tanda del 2026-12-25 (doax2-linux,
-      soulcalibur2, rumble-roses-xx).
+- [x] Tanda del 2026-12-25: 13 de 14 compilados (falla tatsunoko-vs-capcom) y
+      los 9 que ya estaban en la Deck, instalados con su versión nueva.
+- [ ] rumble-roses-xx 1.8.1 (con nuestro parche): arrancarlo en la Deck.
 - [ ] tatsunoko-vs-capcom: rehacer `patches/0001-linux.patch` para la 0.5.2.
 - [ ] doaxtreme: las partidas van en `private/setup-<hash>/…`, que cambia con
       la versión, y `KEEP` no las conserva al actualizar.
