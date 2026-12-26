@@ -1085,9 +1085,9 @@ gastar espacio.
 
 ### Pendiente
 
-- [ ] bayonetta3 0.5.0: instalar en la Deck (`serve.sh` no lo ofrece por
-      obsoleto: con el paquete servido por HTTP e `instalar.sh` a mano, ver
-      «Probar en la Deck») y medir FPS con `upscaler=1`, `upscaler_mode=3` y
+- [ ] bayonetta3 0.5.0: instalado en la Deck el 2026-12-26 (suma comprobada,
+      acceso en Steam; sin abrir aún). Falta que el usuario mida los FPS,
+      primero tal cual y luego con `upscaler=1`, `upscaler_mode=3` y
       `docked=0`. La 0.4.0 iba a ~20.
 - [x] Tanda del 2026-12-25: 13 de 14 compilados (falla tatsunoko-vs-capcom) y
       los 9 que ya estaban en la Deck, instalados con su versión nueva.
