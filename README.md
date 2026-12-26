@@ -100,8 +100,13 @@ para no preguntar) cuando la versión nueva funcione en la Deck.
 Para liberar espacio, **`./clean-builds.sh`** borra además los
 `games/<id>/build/` que ya tengan paquete **de la misma versión** en el
 destino (`DEST` de `local.conf`); los que no, los salta y avisa (`-f` los
-borra igualmente). Se rehacen con su `build.sh`. `clean-old-builds.sh` es
+borra igualmente). Se rehacen con su `build.sh`. Con `--work`, también los
+temporales de `games/<id>/work/`. `clean-old-builds.sh` es
 `clean-builds.sh --old-only`.
+
+**`update.sh` lo hace solo** (`--work` incluido) en cuanto termina el paquete de
+cada juego y antes de pasar al siguiente. Si el build o el paquete fallan, no
+borra nada de ese juego. Con `-k` (`--keep`) conserva todo.
 
 Cada `build.sh` y cada paquete terminado lanza un **aviso de escritorio**
 (`notify-send`, `tools/notify.sh`), también si un build falla.

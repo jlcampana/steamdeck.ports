@@ -4,14 +4,19 @@
 #   - games/<id>/build/      (el actual), solo si ya está empaquetado: en el
 #     destino de los paquetes hay un <id>.tar.zst terminado de la misma
 #     versión. Si no, lo salta y avisa (con -f lo borra igualmente).
+#   - games/<id>/work/       con --work y con la misma condición: temporales de
+#     compilar (código, SDK, disco extraído). Se conserva work/doax2_suits
+#     (bañadores de doa4-linux, que se generan a mano con doax2-suits.sh).
 # Rehacer un build borrado: games/<id>/build.sh (los DOA de NoRain tardan
-# 6-12 min en recompilar; los demás, segundos o un par de minutos).
+# 6-12 min en recompilar; los demás, segundos o un par de minutos; sin work/,
+# los que compilan su SDK tardan bastante más).
 #
-# Uso: ./clean-builds.sh [-y] [-n] [-f] [--old-only] [-o destino] [id…]
+# Uso: ./clean-builds.sh [-y] [-n] [-f] [-w | --old-only] [-o destino] [id…]
 #   (sin ids: todos los juegos)
 #   -y, --yes      no pregunta antes de borrar
 #   -n, --dry-run  solo enseña qué borraría y cuánto ocupa
 #   -f, --force    borra también los build/ sin paquete al día
+#   -w, --work     borra también los work/ (update.sh lo hace tras cada juego)
 #   --old-only     solo los build.old/ (es lo que hace ./clean-old-builds.sh)
 #   -o destino     carpeta de los paquetes (por defecto, DEST de local.conf
 #                  o dist/, como tools/package.sh)
@@ -33,11 +38,13 @@ YES=0
 DRY=0
 FORCE=0
 OLD_ONLY=0
+WORK=0
 while [[ "${1:-}" == -* ]]; do
     case "$1" in
         -y|--yes) YES=1 ;;
         -n|--dry-run) DRY=1 ;;
         -f|--force) FORCE=1 ;;
+        -w|--work) WORK=1 ;;
         --old-only) OLD_ONLY=1 ;;
         -o) [[ $# -ge 2 ]] || { echo "Falta la carpeta tras -o" >&2; exit 2; }
             DEST="$2"; shift ;;
@@ -63,6 +70,11 @@ packaged_version() {
     sed -n 's/^VERSION=//p' "$out/game.conf" 2>/dev/null || true
 }
 
+# ¿Hay en el work/ $1 algo que borrar, aparte de lo que se conserva?
+work_has_files() {
+    [[ -n "$(find "$1" -mindepth 1 -maxdepth 1 ! -name doax2_suits -print -quit)" ]]
+}
+
 dirs=()
 lines=()
 skipped=()
@@ -74,9 +86,20 @@ for id in "${ids[@]}"; do
             "$(cat "$g/build.old/.release-tag" 2>/dev/null || echo "?")")")
     fi
     (( OLD_ONLY )) && continue
+    pkg="$(packaged_version "$id")"
+    if (( WORK )) && [[ -d "$g/work" ]] && work_has_files "$g/work"; then
+        # Sin build/ (ya borrado) cuenta la versión descargada.
+        tag="$(cat "$g/build/.release-tag" 2>/dev/null || true)"
+        [[ -d "$g/build" ]] || tag="$(cat "$g/latest/.release-tag" 2>/dev/null || true)"
+        if [[ -n "$tag" && "$pkg" == "$tag" ]] || (( FORCE )); then
+            dirs+=("$g/work")
+            lines+=("$(printf '%-16s %-8s work       temporales' "$id" "$(du -sh "$g/work" | cut -f1)")")
+        elif [[ ! -d "$g/build" ]]; then
+            skipped+=("$(printf '%-16s work/ de %s, paquete: %s' "$id" "${tag:-?}" "${pkg:-ninguno}")")
+        fi
+    fi
     [[ -d "$g/build" ]] || continue
     tag="$(cat "$g/build/.release-tag" 2>/dev/null || true)"
-    pkg="$(packaged_version "$id")"
     if [[ -n "$tag" && "$pkg" == "$tag" ]]; then
         note="$tag (empaquetado)"
     elif (( FORCE )); then
@@ -112,9 +135,14 @@ if (( ! YES )); then
 fi
 
 for d in "${dirs[@]}"; do
-    # Comprobación de seguridad: solo games/<id>/build{,.old} dentro del proyecto
-    [[ "$d" == "$ROOT"/games/*/build || "$d" == "$ROOT"/games/*/build.old ]] \
+    # Comprobación de seguridad: solo games/<id>/{build,build.old,work} dentro del proyecto
+    [[ "$d" == "$ROOT"/games/*/build || "$d" == "$ROOT"/games/*/build.old || "$d" == "$ROOT"/games/*/work ]] \
         || { echo "Ruta inesperada: $d" >&2; exit 1; }
-    rm -rf -- "$d"
+    if [[ "$d" == */work ]]; then
+        find "$d" -mindepth 1 -maxdepth 1 ! -name doax2_suits -exec rm -rf -- {} +
+        rmdir --ignore-fail-on-non-empty "$d"
+    else
+        rm -rf -- "$d"
+    fi
     echo "Borrado ${d#"$ROOT"/}"
 done

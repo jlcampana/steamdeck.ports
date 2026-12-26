@@ -1071,6 +1071,11 @@ gastar espacio.
        systemctl --user stop doa4-trajes   # al terminar
 7. **SSH a la Deck por Wi-Fi**: si da «Connection timed out» y el ping
    responde, `ssh -o IPQoS=none` (se pierden los paquetes con marca `ef`).
+8. **`update.sh` limpia cada juego** al acabar su paquete (petición del
+   usuario): `clean-builds.sh -y --work <id>` borra `build/`, `build.old/` y
+   `work/`, menos `work/doax2_suits`. `-k` lo evita: usarlo al hacer parches
+   en `work/src`. Sin `work/`, los ports con SDK propio se compilan enteros
+   cada vez.
 
 ### Pendiente
 

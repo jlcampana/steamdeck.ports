@@ -3,13 +3,16 @@
 # descomprime en games/<id>/latest/. Si el repo no tiene release "latest" (solo
 # prereleases), usa la más reciente. Las versiones se registran en ports.db.
 #
-# Uso: ./update.sh [-f] [-b | -m | -M] [id ...]
+# Uso: ./update.sh [-f] [-k] [-b | -m | -M] [id ...]
 #   -f, --force    fuerza la descarga aunque la versión ya esté instalada
 #   -b, --build    después, ejecuta games/<id>/build.sh y tools/package.sh de los
 #                  juegos cuyo build/ o paquete no esté en la versión descargada
 #   -m, --menu     menú de builds aunque no haya terminal (por defecto sale
 #                  solo si stdin y stdout son una terminal)
 #   -M, --no-menu  sin menú de builds
+#   -k, --keep     conserva build/ y work/ (por defecto se borran en cuanto el
+#                  paquete del juego está terminado, antes del siguiente; si
+#                  el build o el paquete fallan, se quedan para seguir)
 #   -h, --help     muestra esta ayuda
 #   id             limita la actualización a esos juegos (por defecto, todos
 #                  menos los obsoletos: DEPRECATED=1 en su game.conf)
@@ -46,9 +49,11 @@ DB="$ROOT/ports.db"
 FORCE=0
 BUILD=0
 MENU=auto
+KEEP_BUILDS=0
 while [[ "${1:-}" == -* ]]; do
     case "$1" in
         -f|--force) FORCE=1 ;;
+        -k|--keep) KEEP_BUILDS=1 ;;
         -b|--build) BUILD=1 ;;
         -m|--menu) MENU=1 ;;
         -M|--no-menu) MENU=0 ;;
@@ -327,7 +332,14 @@ build_and_package() {
         if (( always )) || [[ "$packaged" != "$latest" ]]; then
             echo
             echo "== Paquete de $id ($latest)"
-            "$ROOT/tools/package.sh" "$id" || failed+=("$id (paquete)")
+            "$ROOT/tools/package.sh" "$id" || { failed+=("$id (paquete)"); continue; }
+        fi
+        # Empaquetado: fuera build/, build.old/ y work/ antes del siguiente
+        # (clean-builds.sh comprueba antes que el paquete está terminado).
+        if (( ! KEEP_BUILDS )); then
+            echo
+            echo "== Limpieza de $id"
+            "$ROOT/clean-builds.sh" -y --work "$id" || echo "AVISO: no se ha podido limpiar $id" >&2
         fi
     done
 }
