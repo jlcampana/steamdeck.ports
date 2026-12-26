@@ -1076,9 +1076,19 @@ gastar espacio.
    `work/`, menos `work/doax2_suits`. `-k` lo evita: usarlo al hacer parches
    en `work/src`. Sin `work/`, los ports con SDK propio se compilan enteros
    cada vez.
+9. **bayonetta3 0.5.0** compilado y empaquetado (petición del usuario, para
+   volver a medirlo en la Deck; sigue `DEPRECATED`). `build.sh` mueve la romfs
+   en vez de copiarla: el juego no acepta archivos con enlaces duros. FSR 3.1
+   añadido al menú de opciones. En el PC, sin ventana: arranca, ~3 FPS como
+   antes. Probar sin ventana ni sonido: `SDL_VIDEO_DRIVER=offscreen
+   SDL_AUDIO_DRIVER=dummy`.
 
 ### Pendiente
 
+- [ ] bayonetta3 0.5.0: instalar en la Deck (`serve.sh` no lo ofrece por
+      obsoleto: con el paquete servido por HTTP e `instalar.sh` a mano, ver
+      «Probar en la Deck») y medir FPS con `upscaler=1`, `upscaler_mode=3` y
+      `docked=0`. La 0.4.0 iba a ~20.
 - [x] Tanda del 2026-12-25: 13 de 14 compilados (falla tatsunoko-vs-capcom) y
       los 9 que ya estaban en la Deck, instalados con su versión nueva.
 - [ ] rumble-roses-xx 1.8.1 (con nuestro parche): jugar en la Deck. Arranca y

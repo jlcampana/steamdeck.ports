@@ -16,7 +16,7 @@
 #      tablecalls, insnhooks) y SNX_RECOMPILE_PORTABLE=1 (código para
 #      cualquier x86-64-v3 con AES: la Deck; el lanzador lo hace para la
 #      CPU del PC) → work/out/Bayo3_120.
-#   4. build/: Bayo3_120/ (runtime, código, datos con la romfs por reflink,
+#   4. build/: Bayo3_120/ (runtime, código, datos con la romfs, movida del volcado,
 #      ajustes para la Deck) y deck-launch.sh.
 # Las claves no van en el paquete (el juego no las usa).
 #
@@ -115,6 +115,7 @@ fi
 # Sin tests (uno de B3-Express no enlaza libm), ni 3DS, ni el runtime de
 # AArch64, ni el menú gráfico (SDL3).
 log "Compilando ScarletNX en el contenedor (la primera vez ~25 min)"
+discard_moved_cmake "$SRC/build"
 CONTAINER_WORKDIR="$SRC" run_in_container bash -c "
     set -e
     cmake --preset default -B build -DCMAKE_C_COMPILER=clang-23 -DCMAKE_CXX_COMPILER=clang++-23 \
@@ -158,8 +159,13 @@ if [[ -d "$OUTG/${NAME}_data" ]]; then
 fi
 rm -rf "$G/${NAME}_data/exefs" "$G/${NAME}_data/romfs"
 cp -a "$DUMP/exefs" "$G/${NAME}_data/exefs"
-log "Copiando la romfs (reflink si se puede)"
-cp -a --reflink=auto "$DUMP/romfs" "$G/${NAME}_data/romfs"
+# Son ~15 GB: se mueven para no ocupar dos veces. Sin enlaces duros: el juego
+# rechaza los archivos con más de un enlace (tree.c, «Could not index game
+# filesystem … error 4»). El volcado queda incompleto: el próximo build lo
+# vuelve a extraer (~7 min).
+log "Moviendo la romfs"
+rm -f "$DUMP/.steamdeck-ports-dump"
+mv "$DUMP/romfs" "$G/${NAME}_data/romfs"
 [[ -f "$DUMP/control/control.nacp" ]] && cp "$DUMP/control/control.nacp" "$G/${NAME}_data/"
 # Ajustes: los de ScarletNX y, para la Deck, pantalla completa, la escena
 # a la resolución de la consola y el difuminado transparente (los que
