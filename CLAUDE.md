@@ -1147,9 +1147,8 @@ gastar espacio.
 - [ ] tekken6 y rumble-roses-xx: probar en la Deck (imagen, mando,
       rendimiento; rumble-roses-xx con el arreglo de la espera activa) y
       elegir imágenes.
-- [ ] mario-kart-gp y mario-kart-gp2: probar en la Deck (mando,
-      rendimiento, menú de opciones), imágenes de SteamGridDB (GP 1 sin
-      enlace) y elegirlas.
+- [x] mario-kart-gp y mario-kart-gp2: cerrados sin imágenes de
+      SteamGridDB; al usuario le dan igual (2026-12-30).
 - [ ] tatsunoko-vs-capcom: conseguir la ISO europea (STKP08), `build.sh`,
       jugar en el PC (mando, audio, fibras, menú F1), empaquetar, probar en
       la Deck y elegir imágenes.
